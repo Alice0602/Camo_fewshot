@@ -6,12 +6,14 @@ Dự án nhận diện sinh vật ngụy trang ít mẫu (**CAMO-FS**, 47 lớp,
 
 ## 1. Thành phần đóng gói trong Git Repository
 
-Do giới hạn dung lượng của Git, repository này chỉ đóng gói **mã nguồn, cấu hình, báo cáo và 2 mô hình đã chọn** (chấm điểm chuẩn hóa trên `weights/last.pt`):
+Do giới hạn dung lượng của Git, repository này chỉ đóng gói **mã nguồn, cấu hình, báo cáo và 4 mô hình `k5_seed0` đã chọn** (chấm điểm chuẩn hóa trên `weights/last.pt`):
 
 | Thành phần | Đường dẫn | Mô tả |
 | :--- | :--- | :--- |
 | **Model chính (Đề xuất)** | `runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt` | **YOLOv8s** (`11,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`13.70` Box AP** tại `k5_seed0` (`13.56 ± 0.12` trung bình 3 seeds) trên tập Test (`2.655` ảnh / `3.108` instances). |
-| **Model dự phòng nhẹ** | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | **YOLOv8n** (`3,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`). Đạt **`8.64` Box AP** tại `k5_seed0` (`8.92 ± 0.31` trung bình 3 seeds), phù hợp cho VPU Myriad X của OAK-D-S2 nếu cần tải nhẹ. |
+| **Model dự phòng nhẹ (v8n)** | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | **YOLOv8n** (`3,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`). Đạt **`8.64` Box AP** tại `k5_seed0` (`8.92 ± 0.31` trung bình 3 seeds), phù hợp cho VPU Myriad X của OAK-D-S2 nếu cần tải nhẹ. |
+| **Model YOLO11s (Đỉnh AP)** | `runs/models/yolo11s_spatial_attn_k5_seed0/weights/last.pt` | **YOLO11s** (`9,45M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`14.63` Box AP** tại `k5_seed0` (`14.34 ± 0.26` trung bình 3 seeds). |
+| **Model YOLO11n (Siêu nhẹ)** | `runs/models/yolo11n_spatial_attn_k5_seed0/weights/last.pt` | **YOLO11n** (`2,62M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`9.15` Box AP** tại `k5_seed0` (`9.34 ± 0.28` trung bình 3 seeds). |
 | **Mã nguồn pipeline** | `code/` | `step0_audit_data.py`, `step1_build_kshot.py`, `step2_screen_models.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`. |
 | **Báo cáo & Số liệu** | `results/` | `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md` *(các file kiểm toán dữ liệu `DATA_CHECK.md`, `camo5_support_5shot_merged.json` nằm kèm trong thư mục `audit/` của Kaggle Dataset)*. |
 | **Cấu hình YOLO** | `runs/configs/` | 13 file `.yaml` (`camo_test.yaml` + `camo_k{1,2,3,5}_seed{0,1,2}.yaml`) ánh xạ 47 lớp (`0..46`). |
