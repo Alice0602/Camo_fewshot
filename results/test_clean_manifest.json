@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "policy": "Parallel clean split (keeps official test 2655/3108 untouched; adds test_clean 2642/3093 and reindexed COCO JSONs)",
+  "yolo_summary": {
+    "official_test_images": 2655,
+    "official_test_boxes": 3108,
+    "clean_test_images": 2642,
+    "clean_test_boxes": 3093,
+    "clean_test_classes": 47,
+    "dropped_images_count": 13,
+    "dropped_duplicate_boxes_count": 2
+  },
+  "coco_annotations_summary": {
+    "official_reindexed": {
+      "file": "camo5_test_split1_reindexed.json",
+      "images": 2655,
+      "annotations": 3108,
+      "raw_unique_annotation_ids_before_fix": 1972,
+      "unique_annotation_ids_after_fix": 3108
+    },
+    "clean_reindexed": {
+      "file": "camo5_test_clean_split1.json",
+      "images": 2642,
+      "annotations": 3093,
+      "unique_annotation_ids": 3093
+    },
+    "support_merged": {
+      "file": "camo5_support_5shot_merged.json",
+      "images": 197,
+      "annotations": 235,
+      "unique_annotation_ids": 235
+    }
+  },
+  "dropped_test_images": [
+    {
+      "stem": "camouflage_00001801",
+      "kept_reference": "Support/camouflage_00001795.jpg",
+      "category": "cross_split_leak",
+      "reason": "Near-identical resized copy of Support image 1795 (Crab, 625x417 vs 639x426, L1=0.10/255)"
+    },
+    {
+      "stem": "camouflage_00000985",
+      "kept_reference": "Support/camouflage_00002606.jpg",
+      "category": "cross_split_leak",
+      "reason": "Near-identical resized copy of Support image 2606 (Spider, 880x587 vs 775x517, L1=0.14/255)"
+    },
+    {
+      "stem": "camouflage_00001754",
+      "kept_reference": "Test/camouflage_00000118.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 0118 (Fish, 259x194 vs 1200x900)"
+    },
+    {
+      "stem": "camouflage_00000199",
+      "kept_reference": "Test/camouflage_00002589.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 2589 (Frog, 640x480 vs 880x660)"
+    },
+    {
+      "stem": "camouflage_00001165",
+      "kept_reference": "Test/camouflage_00000382.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 0382 (Cat, 259x194 vs 640x480)"
+    },
+    {
+      "stem": "camouflage_00001164",
+      "kept_reference": "Test/camouflage_00000402.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 0402 (Cat, 960x640 vs 1200x800)"
+    },
+    {
+      "stem": "camouflage_00000427",
+      "kept_reference": "Test/camouflage_00001018.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 1018 (Lion, 620x465 vs 736x552)"
+    },
+    {
+      "stem": "camouflage_00002102",
+      "kept_reference": "Test/camouflage_00000542.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Lower-resolution duplicate of 0542 (Insect, 226x340 vs 418x627)"
+    },
+    {
+      "stem": "camouflage_00002512",
+      "kept_reference": "Test/camouflage_00000642.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Near-identical duplicate of 0642 (Bird, 880x364, RGB64 L1=0.55/255)"
+    },
+    {
+      "stem": "camouflage_00000688",
+      "kept_reference": "Test/camouflage_00000643.jpg",
+      "category": "test_internal_duplicate",
+      "reason": "Near-identical duplicate of 0643 (Bird, 880x707, RGB64 L1=0.83/255)"
+    },
+    {
+      "stem": "camouflage_00001006",
+      "kept_reference": "Test/camouflage_00001425.jpg",
+      "category": "test_duplicate_mislabel",
+      "reason": "Lower-resolution copy of 1425 (275x183 vs 880x587) mislabeled as Worm instead of Lizard (leaf-tailed gecko)"
+    },
+    {
+      "stem": "camouflage_00001522",
+      "kept_reference": "Test/camouflage_00001521.jpg",
+      "category": "test_byte_identical_duplicate",
+      "reason": "Byte-identical SHA-256 copy of 1521 (Seahorse, 1466x988)"
+    },
+    {
+      "stem": "camouflage_00002627",
+      "kept_reference": "Test/camouflage_00002626.jpg",
+      "category": "test_byte_identical_duplicate",
+      "reason": "Byte-identical SHA-256 copy of 2626 (Spider, 920x646)"
+    }
+  ],
+  "dropped_duplicate_boxes": {
+    "camouflage_00001256": {
+      "drop_index": 2,
+      "class_id": 26,
+      "class_name": "Horse",
+      "iou_with_kept_box0": 0.944,
+      "reason": "Redundant overlapping box [104.5, 64.5, 78.0, 61.0] duplicating box 0 [103.5, 63.5, 80.0, 63.0] on the same animal"
+    },
+    "camouflage_00001277": {
+      "drop_index": 2,
+      "class_id": 32,
+      "class_name": "Pig",
+      "iou_with_kept_box0": 0.98,
+      "reason": "Redundant overlapping box [6.5, 70.5, 243.0, 169.0] (corrupt area=56526 > bbox area) duplicating box 0 [7.5, 71.5, 241.0, 167.0]"
+    }
+  }
+}

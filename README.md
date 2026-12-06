@@ -19,11 +19,11 @@ Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu v�
 | **Prototype** | `yolo11s_proto_imprint` | `runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt` | YOLO11s + FG-BG Prototype Imprinting (`+0` params, YOLO11s chuẩn). `k5_seed0`: **`16.19`** (`15.68 ± 0.37` / 3 seeds; 1-shot: **`7.51 ± 0.16`**). |
 | **Prototype** | `yolo11s_bg_cosine_proto` | `runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLO11s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`16.40`** (**`16.01 ± 0.31`** / 3 seeds; Strictly Novel 32: **`12.51 ± 0.33`**). |
 
-- **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
-- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`.
-- **Cấu hình YOLO (`runs/configs/`):** 13 file `.yaml` ánh xạ 47 lớp (`0..46`).
+- **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step1b_clean_dataset.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
+- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`, `test_clean_manifest.json`, `test_clean_comparison.csv`, `test_clean_comparison.md`.
+- **Cấu hình YOLO (`runs/configs/`):** 14 file `.yaml` ánh xạ 47 lớp (`0..46`), gồm 12 tập `k`-shot, `camo_test.yaml` (gốc `2.655` ảnh) và `camo_test_clean.yaml` (sạch song song `2.642` ảnh).
 
-> **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git (~1,01 GB). Dữ liệu đã tiền xử lý (12 tập $k$-shot lồng nhau tô xám `pixel=114` + tập `test/` 2.655 ảnh) được tách riêng sang Kaggle Dataset: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)).
+> **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git. Dữ liệu đã tiền xử lý được chia sẻ qua Kaggle Dataset **v2**: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)), bao gồm 12 tập $k$-shot lồng nhau tô xám `pixel=114`, tập `test/` gốc (`2.655` ảnh / `3.108` boxes), tập `test_clean/` song song (`2.642` ảnh / `3.093` boxes), thư mục `coco_annotations/` đã đánh lại `annotation_id` duy nhất `1..N`, và đã xóa sạch `labels.cache` Windows.
 
 ---
 
@@ -71,6 +71,29 @@ Trước khi bước vào vòng lặp huấn luyện (ngay trong `ProtoDetection
 | `yolo11s_proto_imprint` | 5-shot | 15.68 ± 0.37 | 22.14 ± 0.61 | **16.67 ± 0.56** | **13.11 ± 0.25** | 12.47 ± 0.32 | 28.18 ± 1.08 | 4.64 ms |
 | **`yolo11s_bg_cosine_proto`** | 5-shot | **16.01 ± 0.31** | **22.98 ± 0.13** | 16.65 ± 0.19 | 12.94 ± 0.23 | **12.51 ± 0.33** | **30.98 ± 1.25** | 4.70 ms |
 
+### 2.5. Tập Test Sạch Song Song (`test_clean`) & COCO JSON Đã Sửa Trùng ID (`code/step1b_clean_dataset.py`)
+
+Kiểm toán bản phát hành gốc `CAMO-FS` (`danhnt/camo-fs-dataset` v4, `split1`) phát hiện các dị thường có sẵn trong dữ liệu nguồn: `2` ảnh Test trùng 100% với Support (`1801`≡`1795` [Crab], `0985`≡`2606` [Spider]), `11` ảnh bản sao trong Test (gồm `1006` bị gán nhầm nhãn `Worm` của `1425` [Lizard]), `2` box vẽ lặp trên cùng 1 cá thể (`1256` [Horse], `1277` [Pig]), và `1.136` `annotation_id` trùng trong `camo5_test_split1.json` (gây ghi đè khi nạp bằng `pycocotools`).
+
+Để bảo toàn đối chiếu 1–1 với bài báo FS-CDIS, tập Support (`197` ảnh / `235` boxes) và `test/` gốc (`2.655` ảnh / `3.108` boxes) được **giữ nguyên**, đồng thời bổ sung song song:
+- **`test_clean/` (`2.642` ảnh / `3.093` boxes, `47/47` lớp)** + `runs/configs/camo_test_clean.yaml` + kê khai chi tiết trong `results/test_clean_manifest.json`.
+- **`coco_annotations/` (trên Kaggle v2):** `camo5_test_split1_reindexed.json` (`1..3108`), `camo5_test_clean_split1.json` (`1..3093`), và `camo5_support_5shot_merged.json` (`1..235`) đều có `annotation_id` duy nhất và giữ nguyên `segmentation` polygon.
+
+Chấm lại cả 8 checkpoint `k5_seed0` (`weights/last.pt`, không huấn luyện lại, chi tiết trong `results/test_clean_comparison.md`):
+
+| Biến thể (`k5_seed0`) | Official All AP (2.655) | Clean All AP (2.642) | Δ AP | Clean AP50 | Clean Non-Exact (39) | Clean StrictNovel (32) | Clean Overlap (8) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `v8s_rich_backbone` | 13.70 | **13.60** | -0.10 | 19.94 | 11.02 | 10.33 | 26.18 |
+| `v8n_nomosaic_stable` | 8.64 | **8.50** | -0.13 | 12.93 | 6.78 | 5.95 | 16.92 |
+| `yolo11s_spatial_attn` | 14.63 | **14.51** | -0.12 | 21.10 | 11.64 | 11.40 | 28.48 |
+| `yolo11n_spatial_attn` | 9.15 | **9.10** | -0.05 | 13.56 | 7.84 | 6.80 | 15.26 |
+| `v8s_proto_imprint` | 14.54 | **14.39** | -0.14 | 21.00 | 11.68 | 10.75 | 27.64 |
+| `v8s_bg_cosine_proto` | 14.05 | **14.00** | -0.05 | 20.32 | 11.72 | 11.07 | 25.11 |
+| `yolo11s_proto_imprint` | 16.19 | **16.16** | -0.03 | 22.82 | 13.41 | 12.43 | 29.59 |
+| `yolo11s_bg_cosine_proto` | 16.40 | **16.37** | -0.03 | 23.06 | 13.11 | 12.84 | 32.24 |
+
+Độ lệch chỉ từ `-0.03` đến `-0.14` AP và không thay đổi thứ hạng giữa các mô hình.
+
 ---
 
 ## 3. Hướng dẫn cài đặt và chạy lại
@@ -86,7 +109,9 @@ pip install -r requirements.txt
    ```text
    runs/processed_data/
    ├── k1_seed0/ ... k5_seed2/   (12 tập k-shot lồng nhau)
-   └── test/                     (2.655 ảnh + nhãn YOLO)
+   ├── test/                     (2.655 ảnh + nhãn YOLO gốc)
+   ├── test_clean/               (2.642 ảnh + nhãn YOLO sạch song song)
+   └── coco_annotations/         (3 file COCO JSON đã đánh lại annotation_id 1..N)
    ```
 2. Cập nhật `path:` trong `runs/configs/*.yaml` theo đường dẫn trên máy hiện tại:
    ```bash
@@ -104,10 +129,14 @@ python code/step2b_prototype_yolo.py --sanity-test --config-dir runs/configs
 # Huấn luyện & đánh giá đầy đủ 4 biến thể Prototype (k=1, 5; 3 seeds)
 python code/step2b_prototype_yolo.py --config-dir runs/configs --runs-dir runs/models --results-dir results --overlap-json results/class_overlap.json --k-shots 1 5 --seeds 0 1 2
 
-# Đánh giá lại checkpoint chuẩn (Fine-tune hoặc *_proto_imprint)
+# Đánh giá lại checkpoint chuẩn (Fine-tune hoặc *_proto_imprint) trên Official Test hoặc Test Clean
 yolo val model=runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
+yolo val model=runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt data=runs/configs/camo_test_clean.yaml split=test imgsz=640
 
 # Đánh giá lại checkpoint *_bg_cosine_proto (cần code/ trong PYTHONPATH để nạp BGPrototypeCosineHead)
 PYTHONPATH=code yolo val model=runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
+
+# Tái tạo test_clean + COCO JSON re-indexed & chấm đối chiếu 8 checkpoint
+python code/step1b_clean_dataset.py --raw-test-json <PATH_TO_RAW_camo5_test_split1.json> --eval-clean
 ```
 *(Trên PowerShell Windows, thay `PYTHONPATH=code ...` bằng `$env:PYTHONPATH="code"; yolo val ...`).*

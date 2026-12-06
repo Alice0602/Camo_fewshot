@@ -10,6 +10,7 @@ venv/
 
 # Kaggle staging, team repo clone, val outputs & archives
 kaggle_upload/
+kaggle_upload_v2/
 _team_repo_cs406/
 runs/detect/
 *.zip
