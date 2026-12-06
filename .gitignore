@@ -8,8 +8,10 @@ venv/
 # Base pretrained weights (tai tu dong boi Ultralytics khi train)
 /*.pt
 
-# Kaggle staging & archives
+# Kaggle staging, team repo clone, val outputs & archives
 kaggle_upload/
+_team_repo_cs406/
+runs/detect/
 *.zip
 *.7z
 *.tar.gz
@@ -25,6 +27,10 @@ runs/models/*
 !runs/models/v8n_nomosaic_stable_k5_seed0/
 !runs/models/yolo11s_spatial_attn_k5_seed0/
 !runs/models/yolo11n_spatial_attn_k5_seed0/
+!runs/models/v8s_proto_imprint_k5_seed0/
+!runs/models/v8s_bg_cosine_proto_k5_seed0/
+!runs/models/yolo11s_proto_imprint_k5_seed0/
+!runs/models/yolo11s_bg_cosine_proto_k5_seed0/
 
 # Khong bao gio dua best.pt len Git (quy chuan chi dung weights/last.pt)
 runs/models/**/weights/best.pt

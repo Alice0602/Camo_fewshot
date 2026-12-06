@@ -1,28 +1,79 @@
 # CAMO-FS Few-Shot YOLO — Trạm Bẫy Ảnh Sinh Thái Thông Minh
 
-Dự án nhận diện sinh vật ngụy trang ít mẫu (**CAMO-FS**, 47 lớp, `split1`) bằng YOLO, hướng tới triển khai trên **Orange Pi 5 Pro (`OPI-01`)** + **Camera Luxonis OAK-D-S2 (`OAK-01`)**.
+Dự án nhận diện sinh vật ngụy trang ít mẫu (**CAMO-FS**, 47 lớp, `split1`) bằng YOLO (Fine-tune cơ sở và mở rộng **Few-Shot Prototype**), hướng tới triển khai trên **Orange Pi 5 Pro (`OPI-01`)** + **Camera Luxonis OAK-D-S2 (`OAK-01`)**.
 
 ---
 
 ## 1. Thành phần đóng gói trong Git Repository
 
-Do giới hạn dung lượng của Git, repository này chỉ đóng gói **mã nguồn, cấu hình, báo cáo và 4 mô hình `k5_seed0` đã chọn** (chấm điểm chuẩn hóa trên `weights/last.pt`):
+Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu và **8 checkpoint `k5_seed0` (`weights/last.pt`)** — gồm 4 mô hình Fine-tune cơ sở và 4 mô hình **Few-Shot Prototype** (tuyệt đối không đưa `best.pt`):
 
-| Thành phần | Đường dẫn | Mô tả |
-| :--- | :--- | :--- |
-| **Model chính (Đề xuất)** | `runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt` | **YOLOv8s** (`11,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`13.70` Box AP** tại `k5_seed0` (`13.56 ± 0.12` trung bình 3 seeds) trên tập Test (`2.655` ảnh / `3.108` instances). |
-| **Model dự phòng nhẹ (v8n)** | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | **YOLOv8n** (`3,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`). Đạt **`8.64` Box AP** tại `k5_seed0` (`8.92 ± 0.31` trung bình 3 seeds), phù hợp cho VPU Myriad X của OAK-D-S2 nếu cần tải nhẹ. |
-| **Model YOLO11s (Đỉnh AP)** | `runs/models/yolo11s_spatial_attn_k5_seed0/weights/last.pt` | **YOLO11s** (`9,45M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`14.63` Box AP** tại `k5_seed0` (`14.34 ± 0.26` trung bình 3 seeds). |
-| **Model YOLO11n (Siêu nhẹ)** | `runs/models/yolo11n_spatial_attn_k5_seed0/weights/last.pt` | **YOLO11n** (`2,62M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`, `lr0=0.0005`, `50 epochs`, `val=False`). Đạt **`9.15` Box AP** tại `k5_seed0` (`9.34 ± 0.28` trung bình 3 seeds). |
-| **Mã nguồn pipeline** | `code/` | `step0_audit_data.py`, `step1_build_kshot.py`, `step2_screen_models.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`. |
-| **Báo cáo & Số liệu** | `results/` | `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md` *(các file kiểm toán dữ liệu `DATA_CHECK.md`, `camo5_support_5shot_merged.json` nằm kèm trong thư mục `audit/` của Kaggle Dataset)*. |
-| **Cấu hình YOLO** | `runs/configs/` | 13 file `.yaml` (`camo_test.yaml` + `camo_k{1,2,3,5}_seed{0,1,2}.yaml`) ánh xạ 47 lớp (`0..46`). |
+| Nhóm | Biến thể (`k5_seed0`) | Đường dẫn `weights/last.pt` | Cấu hình & Kết quả Test (`Ultralytics val`, `2.655` ảnh) |
+| :--- | :--- | :--- | :--- |
+| **Fine-tune** | `v8s_rich_backbone` | `runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt` | YOLOv8s (`11,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`). `k5_seed0`: **`13.70`** (`13.56 ± 0.12` / 3 seeds). |
+| **Fine-tune** | `v8n_nomosaic_stable` | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | YOLOv8n (`3,15M` params, `freeze=10`, `mosaic=0.0`, `lr0=0.0005`). `k5_seed0`: **`8.64`** (`8.92 ± 0.31` / 3 seeds). |
+| **Fine-tune** | `yolo11s_spatial_attn` | `runs/models/yolo11s_spatial_attn_k5_seed0/weights/last.pt` | YOLO11s (`9,45M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`). `k5_seed0`: **`14.63`** (`14.34 ± 0.26` / 3 seeds). |
+| **Fine-tune** | `yolo11n_spatial_attn` | `runs/models/yolo11n_spatial_attn_k5_seed0/weights/last.pt` | YOLO11n (`2,62M` params, `freeze=11` gồm `C2PSA`, `mosaic=0.0`). `k5_seed0`: **`9.15`** (`9.34 ± 0.28` / 3 seeds). |
+| **Prototype** | `v8s_proto_imprint` | `runs/models/v8s_proto_imprint_k5_seed0/weights/last.pt` | YOLOv8s + FG-BG Prototype Imprinting (`+0` params, Pure CNN chuẩn). `k5_seed0`: **`14.54`** (`14.37 ± 0.20` / 3 seeds). |
+| **Prototype** | `v8s_bg_cosine_proto` | `runs/models/v8s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLOv8s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`14.05`** (`14.22 ± 0.12` / 3 seeds; Non-Exact 39: **`11.94 ± 0.23`**). |
+| **Prototype** | `yolo11s_proto_imprint` | `runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt` | YOLO11s + FG-BG Prototype Imprinting (`+0` params, YOLO11s chuẩn). `k5_seed0`: **`16.19`** (`15.68 ± 0.37` / 3 seeds; 1-shot: **`7.51 ± 0.16`**). |
+| **Prototype** | `yolo11s_bg_cosine_proto` | `runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLO11s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`16.40`** (**`16.01 ± 0.31`** / 3 seeds; Strictly Novel 32: **`12.51 ± 0.33`**). |
 
-> **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git (~1,01 GB). Dữ liệu đã tiền xử lý (12 tập $k$-shot lồng nhau tô xám `pixel=114` + tập `test/` 2.655 ảnh) được tách riêng sang Kaggle Dataset: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)). *(Lưu ý: mặc định dataset ở chế độ Private — cần thêm thành viên vào mục Collaborators hoặc chuyển sang Public trên Kaggle trước khi thành viên tải).*
+- **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
+- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`.
+- **Cấu hình YOLO (`runs/configs/`):** 13 file `.yaml` ánh xạ 47 lớp (`0..46`).
+
+> **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git (~1,01 GB). Dữ liệu đã tiền xử lý (12 tập $k$-shot lồng nhau tô xám `pixel=114` + tập `test/` 2.655 ảnh) được tách riêng sang Kaggle Dataset: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)).
 
 ---
 
-## 2. Hướng dẫn cài đặt và khôi phục dữ liệu sau khi clone
+## 2. Giải thích phương pháp Few-Shot Prototype (`code/proto_modules.py`, `code/step2b_prototype_yolo.py`)
+
+### 2.1. Động cơ từ chẩn đoán đặc trưng trên CAMO-FS
+1. **Bất cân xứng khởi tạo lớp mới vs lớp trùng COCO:** Khi nạp trọng số tiền huấn luyện COCO (`yolov8s.pt` / `yolo11s.pt`) bằng Ultralytics `8.4.210`, cơ chế `cls_remap` tự động sao chép hàng trọng số cho **8 lớp trùng trực tiếp COCO**, trong khi **39 lớp mới (`Non-Exact`)** ở tầng phân loại cuối `Detect.cv3[s][-1]` (`Conv2d(128, 47, 1)`) vẫn khởi tạo ngẫu nhiên. Với chỉ `k = 1..5` mẫu mỗi lớp, gradient ban đầu yếu và nhiễu.
+2. **Độ lệch nền lớn sau kích hoạt `SiLU`:** Đo kiểm trực tiếp đặc trưng 128 chiều ngay trước tầng `Conv2d(128, 47, 1)` của `yolov8s.pt` trên tập Support `k5_seed0` cho thấy vector trung bình nền $\mu_s^{\text{bg}}$ có chuẩn rất lớn (`||bg_mean|| ≈ 19.5..22.0`). Do đó, độ tương đồng Cosine thô trên đặc trưng chưa trừ nền có biên phân tách **âm** (độ giống nội lớp thấp hơn liên lớp: `margin = -0.018` trên `P3`, `-0.031` trên `P4`, `-0.025` trên `P5`). Khi trừ vector trung bình nền ($f - \mu_s^{\text{bg}}$), biên phân tách nhảy lên dương ngay từ Epoch 0 (**`+0.160`** trên `P3`, **`+0.125`** trên `P4`, **`+0.077`** trên `P5`).
+
+### 2.2. Trích xuất FG-BG Support Prototype (không rò rỉ Test)
+Trước khi bước vào vòng lặp huấn luyện (ngay trong `ProtoDetectionTrainer.get_model()`, chỉ đọc duy nhất thư mục Support của `k`-shot và `seed` hiện tại ở chế độ `eval()` + `no_grad`):
+1. Cho ảnh Support (letterbox `640×640`) đi qua Backbone + Neck + 2 lớp conv đầu của `Detect.cv3[s]` để lấy bản đồ đặc trưng 128 chiều $F_s$ tại 3 mức tỉ lệ (`P3/8`, `P4/16`, `P5/32`).
+2. Với mỗi ground-truth bbox của sinh vật ngụy trang thuộc lớp $c$, áp dụng **`RoIAlign(3×3)` có trọng số trung tâm** theo kernel nhị thức `[1,2,1; 2,4,2; 1,2,1]/16` nhằm ưu tiên vùng thân ở giữa hộp và giảm nhiễu nền ở 4 góc hộp.
+3. Tính trung bình đặc trưng nền $\mu_s^{\text{bg}}$ trên các ô lưới nằm ngoài mọi ground-truth box và ngoài vùng đệm xám `114`.
+4. Tạo **Class Prototype** chuẩn hóa đơn vị bằng hiệu Tiền cảnh − Hậu cảnh:
+   $$p_{s, c} = \text{Norm}\!\left(\frac{1}{k}\sum_{i \in \mathcal{S}_c} \text{Norm}\!\left(f_{s, i}^{\text{fg}} - \mu_s^{\text{bg}}\right)\right) \in \mathbb{R}^{128}$$
+
+### 2.3. Hai biến thể gắn Prototype vào Detect Head
+1. **`*_proto_imprint` (FG-BG Prototype Weight Imprinting — `+0` tham số, giữ nguyên kiến trúc gốc):**
+   - Giữ nguyên 8 hàng trọng số COCO đã remap; với 39 lớp mới, trực giao hóa prototype theo phương nền $\hat{b}_s = \text{Norm}(\mu_s^{\text{bg}})$ để $\langle p_{s, c}^{\perp}, \mu_s^{\text{bg}} \rangle = 0$:
+     $$p_{s, c}^{\perp} = \text{Norm}\!\left(p_{s, c} - \langle p_{s, c}, \hat{b}_s \rangle \hat{b}_s\right), \quad w_{s, c}^{(0)} = 0.25 \cdot \bar{\alpha}_{s,\text{COCO}} \cdot p_{s, c}^{\perp}$$
+   - Gán trực tiếp $w_{s, c}^{(0)}$ vào `Conv2d(128, 47, 1)` và giữ bias tiền nghiệm $b_0$ của Ultralytics (tránh nổ `cls_loss` trên 8.400 ô lưới nền ở epoch đầu), sau đó fine-tune 50 epochs bình thường (`freeze=10/11`, `AdamW`, `lr0=0.0005`, `mosaic=0.0`, `val=False`).
+   - **Ưu điểm triển khai biên:** File `last.pt` là mô hình YOLOv8s / YOLO11s chuẩn 100%, không thêm tầng tùy chỉnh, tải và export ONNX/NCNN/RKNN trực tiếp.
+
+2. **`*_bg_cosine_proto` (`BGPrototypeCosineHead` — `+387` tham số, hướng TFA cho ngụy trang):**
+   - Thay tầng tuyến tính `Conv2d(128, 47, 1)` bằng bộ phân loại Cosine có trừ nền:
+     $$\text{logit}_{s, c}(x, y) = \tau_s \cdot \left\langle \text{Norm}\!\left(f_s(x, y) - \mu_s^{\text{bg}}\right), \; \text{Norm}(w_{s, c}) \right\rangle + b_{s, c}$$
+   - Khởi tạo $\mu_s^{\text{bg}}$ từ nền Support (cho phép tinh chỉnh theo Neck), khởi tạo $w_{s, c}$ từ hướng COCO chuẩn hóa (8 lớp trùng) và FG-BG Prototype (39 lớp mới), đặt `logit_scale` $\tau_s = 6.0$ (nhóm `weight_decay=0.0`) và bias đồng nhất $b_0$.
+   - Chuẩn hóa L2 cả đặc trưng lẫn trọng số giúp triệt tiêu chênh lệch biên độ giữa 8 lớp quen COCO và 39 lớp mới; chỉ dùng các phép toán ATen chuẩn (`Sub`, `L2Norm`, `Conv2d`, `Mul`, `Add`).
+
+### 2.4. Bảng đối chiếu kết quả Prototype vs Fine-tune (`Mean ± Std`, 3 seeds)
+
+| Phương pháp | k-shot | All AP (47) | AP50 | AP75 | Non-Exact (39) | Strictly Novel (32) | Overlap (8) | Độ trễ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `v8s_rich_backbone` *(Baseline)* | 1-shot | 6.00 ± 0.65 | 8.56 ± 1.08 | 6.39 ± 0.72 | 3.55 ± 0.40 | — | 17.93 ± 2.37 | 4.33 ms |
+| `v8s_proto_imprint` | 1-shot | 5.86 ± 0.35 | 8.86 ± 0.83 | 6.18 ± 0.21 | 3.70 ± 0.61 | 3.23 ± 0.29 | 16.40 ± 1.94 | 4.93 ms |
+| `v8s_bg_cosine_proto` | 1-shot | 5.97 ± 0.29 | 9.32 ± 0.68 | 6.20 ± 0.33 | 4.29 ± 0.30 | 3.75 ± 0.18 | 14.19 ± 2.06 | 4.63 ms |
+| `yolo11s_spatial_attn` *(Baseline)* | 1-shot | 6.72 ± 0.45 | 9.58 ± 0.68 | 6.96 ± 0.54 | 4.08 ± 0.63 | — | 19.58 ± 1.71 | 4.34 ms |
+| **`yolo11s_proto_imprint`** | 1-shot | **7.51 ± 0.16** | **11.36 ± 0.05** | **7.79 ± 0.28** | **4.68 ± 0.34** | **4.28 ± 0.15** | **21.31 ± 1.78** | 4.80 ms |
+| `yolo11s_bg_cosine_proto` | 1-shot | 6.40 ± 0.74 | 10.09 ± 0.88 | 6.60 ± 0.82 | 4.37 ± 0.43 | 3.99 ± 0.23 | 16.32 ± 2.60 | 4.70 ms |
+| `v8s_rich_backbone` *(Baseline)* | 5-shot | 13.56 ± 0.12 | 19.82 ± 0.39 | 14.34 ± 0.20 | 10.84 ± 0.33 | — | 26.81 ± 0.88 | 4.38 ms |
+| `v8s_proto_imprint` | 5-shot | 14.37 ± 0.20 | 20.82 ± 0.28 | 15.40 ± 0.13 | 11.62 ± 0.14 | 10.95 ± 0.05 | 27.77 ± 0.59 | 4.60 ms |
+| `v8s_bg_cosine_proto` | 5-shot | 14.22 ± 0.12 | 21.11 ± 0.66 | 14.98 ± 0.41 | 11.94 ± 0.23 | 11.17 ± 0.09 | 25.33 ± 0.74 | 4.67 ms |
+| `yolo11s_spatial_attn` *(Baseline)* | 5-shot | 14.34 ± 0.26 | 20.79 ± 0.44 | 15.01 ± 0.17 | 11.60 ± 0.27 | — | 27.69 ± 0.57 | 4.31 ms |
+| `yolo11s_proto_imprint` | 5-shot | 15.68 ± 0.37 | 22.14 ± 0.61 | **16.67 ± 0.56** | **13.11 ± 0.25** | 12.47 ± 0.32 | 28.18 ± 1.08 | 4.64 ms |
+| **`yolo11s_bg_cosine_proto`** | 5-shot | **16.01 ± 0.31** | **22.98 ± 0.13** | 16.65 ± 0.19 | 12.94 ± 0.23 | **12.51 ± 0.33** | **30.98 ± 1.25** | 4.70 ms |
+
+---
+
+## 3. Hướng dẫn cài đặt và chạy lại
 
 ### Bước 1: Cài đặt thư viện Python
 ```bash
@@ -31,40 +82,32 @@ pip install -r requirements.txt
 *(Đã kiểm thử trên `Python 3.13.15`, `torch 2.14.1+cu130`, `ultralytics 8.4.210`, `opencv-python 5.0.0`, `numpy 2.5.3`, `pyyaml 6.0.3`, `onnxruntime 1.20.1`).*
 
 ### Bước 2: Tải dữ liệu từ Kaggle và đặt đúng thư mục
-1. Tải dataset từ [`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed) (tải trực tiếp qua Web UI hoặc bằng Python `pip install kagglehub` -> `kagglehub.dataset_download("nguynthphngtuyn/camo-fs-fewshot-yolo-processed")`), rồi copy/giải nén thư mục `processed_data/` vào đúng đường dẫn:
+1. Tải dataset từ [`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed), copy `processed_data/` vào `runs/processed_data/`:
    ```text
    runs/processed_data/
    ├── k1_seed0/ ... k5_seed2/   (12 tập k-shot lồng nhau)
    └── test/                     (2.655 ảnh + nhãn YOLO)
    ```
-2. **Cập nhật đường dẫn trong `runs/configs/*.yaml`** cho đúng thư mục trên máy hiện tại (do file YAML gốc lưu đường dẫn `D:/camo_yolo_project/runs/processed_data`):
+2. Cập nhật `path:` trong `runs/configs/*.yaml` theo đường dẫn trên máy hiện tại:
    ```bash
    python -c "from pathlib import Path; target = (Path('runs/processed_data').resolve().as_posix()); [p.write_text('\n'.join([f'path: {target}' if l.startswith('path:') else l for l in p.read_text(encoding='utf-8').splitlines()]) + '\n', encoding='utf-8') for p in Path('runs/configs').glob('*.yaml')]"
    ```
 
----
+### Bước 3: Kiểm thử, huấn luyện Prototype & đánh giá `last.pt`
+```bash
+# Kiểm thử đơn vị pipeline dữ liệu (CPU)
+python code/test_week1_pipeline.py
 
-## 3. Kiểm tra nhanh model & xuất định dạng biên (tùy chọn)
+# Kiểm thử nhanh 1 epoch các mô hình Prototype
+python code/step2b_prototype_yolo.py --sanity-test --config-dir runs/configs
 
-- **Chạy kiểm thử đơn vị pipeline (CPU):**
-  ```bash
-  python code/test_week1_pipeline.py
-  ```
+# Huấn luyện & đánh giá đầy đủ 4 biến thể Prototype (k=1, 5; 3 seeds)
+python code/step2b_prototype_yolo.py --config-dir runs/configs --runs-dir runs/models --results-dir results --overlap-json results/class_overlap.json --k-shots 1 5 --seeds 0 1 2
 
-- **Đánh giá lại `weights/last.pt` trên tập Test (`2.655` ảnh):**
-  ```bash
-  yolo val model=runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
-  ```
+# Đánh giá lại checkpoint chuẩn (Fine-tune hoặc *_proto_imprint)
+yolo val model=runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
 
-- **Chạy Bước 4 (tạo ảnh minh họa & export `ONNX` / `NCNN` khi cần triển khai biên):**
-  ```bash
-  pip install onnx onnxslim ncnn
-  python code/step4_cameraless_trap_demo.py \
-    --weights runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt \
-    --test-images runs/processed_data/test/images \
-    --out-dir results/qualitative_analysis_v8s \
-    --max-images 2655 \
-    --export-edge
-  ```
-
-> **Lưu ý mã nguồn:** Trong `code/step1_build_kshot.py` (dòng 347), chế độ tự dò đường dẫn đang ghi cứng `d:/ifs_workspace/...`; nếu chạy lại Bước 1 trên máy mới từ bộ dữ liệu gốc, truyền tường minh `--support-json results/camo5_support_5shot_merged.json --test-json <path_to_camo5_test_split1.json>`.
+# Đánh giá lại checkpoint *_bg_cosine_proto (cần code/ trong PYTHONPATH để nạp BGPrototypeCosineHead)
+PYTHONPATH=code yolo val model=runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
+```
+*(Trên PowerShell Windows, thay `PYTHONPATH=code ...` bằng `$env:PYTHONPATH="code"; yolo val ...`).*
