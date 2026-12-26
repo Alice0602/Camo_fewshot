@@ -20,8 +20,8 @@ Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu v�
 | **Prototype** | `yolo11s_bg_cosine_proto` | `runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLO11s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`16.40`** (**`16.01 ± 0.31`** / 3 seeds; Strictly Novel 32: **`12.51 ± 0.33`**). |
 
 - **Tài liệu thiết kế thực nghiệm:** [`EXPERIMENTAL_DESIGN.md`](EXPERIMENTAL_DESIGN.md) — đặc tả chi tiết lộ trình kiểm chứng 5 trục, tầng đóng băng (`freeze=10` vs `freeze=11`), tham số frozen/trainable, siêu tham số cố định và ma trận 84 lượt huấn luyện + 8 lượt kiểm định `test_clean` cho cả 9 phiên bản.
-- **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step1b_clean_dataset.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
-- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`, `test_clean_manifest.json`, `test_clean_comparison.csv`, `test_clean_comparison.md`.
+- **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step1b_clean_dataset.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step2c_ablation_unfreeze.py`, `step2d_rtdetr_freeze_ablation.py`, `kaggle_rtdetr_l_freeze10_k5_s0.ipynb`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
+- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`, `test_clean_manifest.json`, `test_clean_comparison.csv`, `test_clean_comparison.md`, `unfreeze_ablation_raw.csv`, `unfreeze_ablation_report.md`, `rtdetr_freeze_ablation_raw.csv`, `rtdetr_freeze_ablation_report.md`.
 - **Cấu hình YOLO (`runs/configs/`):** 14 file `.yaml` ánh xạ 47 lớp (`0..46`), gồm 12 tập `k`-shot, `camo_test.yaml` (gốc `2.655` ảnh) và `camo_test_clean.yaml` (sạch song song `2.642` ảnh).
 
 > **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git. Dữ liệu đã tiền xử lý được chia sẻ qua Kaggle Dataset **v2**: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)), bao gồm 12 tập $k$-shot lồng nhau tô xám `pixel=114`, tập `test/` gốc (`2.655` ảnh / `3.108` boxes), tập `test_clean/` song song (`2.642` ảnh / `3.093` boxes), thư mục `coco_annotations/` đã đánh lại `annotation_id` duy nhất `1..N`, và đã xóa sạch `labels.cache` Windows.
@@ -115,6 +115,28 @@ Chấm lại cả 8 checkpoint `k5_seed0` (`weights/last.pt`, không huấn luy�
 
 Độ lệch chỉ từ `-0.03` đến `-0.14` AP và không thay đổi thứ hạng giữa các mô hình.
 
+### 3.6. Đối chứng Đóng băng vs Mở khóa Backbone (`code/step2c_ablation_unfreeze.py`, `code/step2d_rtdetr_freeze_ablation.py`)
+
+Bổ sung **36 lượt huấn luyện đối chứng** trên GPU cục bộ (`RTX 5060 Laptop`, `epochs=50`, `batch=8`, `imgsz=640`, `mosaic=0.0`, `val=False`, chấm duy nhất `weights/last.pt` trên `2.655` ảnh Test gốc, đủ `k = 1, 2, 3, 5` × `3` seeds `0, 1, 2`; các file checkpoint `.pt` giữ ngoài Git):
+
+1. **Mở khóa toàn bộ mạng trên YOLO (`freeze=0` vs `freeze=10/11`, `Ultralytics val`, `ddof=0` — `results/unfreeze_ablation_report.md`):**
+
+| Mô hình | 1-shot (F10/11 → F0) | 2-shot (F10/11 → F0) | 3-shot (F10/11 → F0) | 5-shot (F10/11 → F0) | Δ AP tại 5-shot |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `YOLOv8s` (`v8s_unfrozen`) | 6.00 → **1.75 ± 0.30** | 8.50 → **3.17 ± 0.73** | 10.46 → **5.29 ± 0.24** | 13.56 → **7.06 ± 0.40** | **-6.50** |
+| `YOLO11s` (`yolo11s_unfrozen`) | 6.72 → **1.84 ± 0.45** | 9.51 → **2.74 ± 0.38** | 11.77 → **5.05 ± 0.46** | 14.34 → **7.01 ± 0.43** | **-7.33** |
+
+2. **Khóa Backbone `HGNetV2` trên `RT-DETR-L` (`freeze=10` tầng `0..9`, `optimizer='auto'`, `pycocotools COCOeval` trên GT đã sửa ID, `ddof=1` — `results/rtdetr_freeze_ablation_report.md`):**
+
+| k-shot | `freeze=0` đối chứng (COCO AP) | **`freeze=10` Local (COCO AP)** | Δ Mean AP | `freeze=10` (`Ultralytics`) | Overlap (8) | Non-Exact (39) | StrictNovel (32) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1-shot** | 7.79 ± 0.62 | **9.87 ± 1.40** | **+2.08** | 9.84 ± 1.38 | 42.65 ± 4.27 | 3.15 ± 0.82 | 2.96 ± 0.59 |
+| **2-shot** | 11.28 ± 1.77 | **13.81 ± 1.82** | **+2.52** | 13.78 ± 1.86 | 43.93 ± 2.99 | 7.63 ± 1.61 | 6.79 ± 0.41 |
+| **3-shot** | 16.92 ± 2.17 | **18.69 ± 1.60** | **+1.77** | 18.57 ± 1.60 | 46.94 ± 1.73 | 12.90 ± 1.58 | 12.28 ± 0.41 |
+| **5-shot** | 24.23 ± 0.98 | **24.41 ± 0.79** | **+0.18** | 24.31 ± 0.77 | 47.80 ± 1.35 | 19.61 ± 0.82 | 18.56 ± 0.47 |
+
+*(Tại `5-shot, seed=0`, `RT-DETR-L freeze=10` đạt **`25.31` COCO AP** [`AP50: 31.94`, `AP75: 26.54`]; file `runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt` giữ ngoài Git, kích thước `66.408.509 B`, SHA-256 `671c4897a00242ecf3e1a9c50dcac3a884a11c43ea15f17050c4507de56e58f2`. Hai seed còn lại ở 5-shot là `23.88` và `24.04`.)*
+
 ---
 
 ## 4. Hướng dẫn cài đặt và chạy lại
@@ -159,5 +181,11 @@ PYTHONPATH=code yolo val model=runs/models/yolo11s_bg_cosine_proto_k5_seed0/weig
 
 # Tái tạo test_clean + COCO JSON re-indexed & chấm đối chiếu 8 checkpoint
 python code/step1b_clean_dataset.py --raw-test-json <PATH_TO_RAW_camo5_test_split1.json> --eval-clean
+
+# Đối chứng mở khóa toàn bộ mạng (freeze=0) trên YOLOv8s & YOLO11s (24 lượt)
+python code/step2c_ablation_unfreeze.py --k-shots 1 2 3 5 --seeds 0 1 2
+
+# Đối chứng khóa Backbone HGNetV2 (freeze=10) trên RT-DETR-L (12 lượt, kèm COCOeval)
+python code/step2d_rtdetr_freeze_ablation.py --k-shots 1 2 3 5 --seeds 0 1 2
 ```
 *(Trên PowerShell Windows, thay `PYTHONPATH=code ...` bằng `$env:PYTHONPATH="code"; yolo val ...`).*
