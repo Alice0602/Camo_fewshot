@@ -1,4 +1,4 @@
-path: D:/camo_yolo_project/runs/processed_data
+path: ../processed_data
 train: k1_seed2/images
 val: k1_seed2/images
 test: test/images

@@ -75,7 +75,7 @@ python code/test_week1_pipeline.py
 
 ### 3.1. Nguồn dữ liệu & Thống kê CAMO-FS
 - **Nguồn gốc công khai:** Bộ dữ liệu **CAMO-FS** (`danhnt/camo-fs-dataset`, phiên bản 4, tập chia `split1`) trên [Kaggle](https://www.kaggle.com/datasets/danhnt/camo-fs-dataset/versions/4), gồm **`2.852`** ảnh RGB thuộc **`47`** lớp (`197` ảnh Support / `235` boxes — gồm `38` ảnh chứa 2 đối tượng; `2.655` ảnh Test / `3.108` boxes; `0` ảnh giao giữa Support và Test).
-- **Độ phân giải & phân bố:** Chiều rộng `154–7.360 px` (trung vị `794`, TB `911,4`), chiều cao `141–4.912 px` (trung vị `600`, TB `641,9`). Tập Test có trung vị `32` boxes/lớp (`Bird: 363`, `Body_Painting: 347`, `Insect: 228` vs `Tiger: 6`, `Scorpion: 7`, `Mouse: 8`).
+- **Độ phân giải & phân bố:** Chiều rộng `154–7.360 px` (trung vị `793,5`, TB `911,4`), chiều cao `141–4.912 px` (trung vị `600`, TB `641,9`). Tập Test có trung vị `32` boxes/lớp (`Bird: 363`, `Body_Painting: 347`, `Insect: 228` vs `Tiger: 6`, `Scorpion: 7`, `Mouse: 8`).
 - **Phân tầng 47 lớp so với MS-COCO (`results/class_overlap.json`):** `8` lớp trùng trực tiếp (`Bird`, `Bear`, `Cat`, `Dog`, `Elephant`, `Giraffe`, `Horse`, `Mouse`), `7` lớp gần ngữ nghĩa (`Semantic Family`), và `32` lớp mới theo tiêu chí chặt (`Strict Novel`); nhóm `Non-Exact = 39` lớp (`7 + 32`).
 
 ### 3.2. Cách tải / tái tạo thư mục `runs/processed_data/` (giữ ngoài Git)
@@ -161,8 +161,8 @@ python code/step2d_rtdetr_freeze_ablation.py --k-shots 1 2 3 5 --seeds 0 1 2
 
 | Nhóm | Biến thể (`k5_seed0`) | Đường dẫn `weights/last.pt` | Kết quả Test (`2.655` ảnh, 3 seeds `ddof=1` trong báo cáo CS406) |
 | :--- | :--- | :--- | :--- |
-| **Fine-tune** | `v8n_nomosaic_stable` | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | `k5_seed0`: `8.64` Ultra (`8.85` COCO); 3 seeds: `8.92 ± 0.37` (`±0.31` `ddof=0`). |
-| **Fine-tune** | `v8s_rich_backbone` | `runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt` | `k5_seed0`: `13.70` Ultra (`13.98` COCO); 3 seeds: `13.56 ± 0.14` (`±0.12` `ddof=0`). |
+| **Fine-tune** | `v8n_nomosaic_stable` | `runs/models/v8n_nomosaic_stable_k5_seed0/weights/last.pt` | `k5_seed0`: `8.64` Ultra (`8.85` COCO); 3 seeds: `8.92 ± 0.38` (`±0.31` `ddof=0`). |
+| **Fine-tune** | `v8s_rich_backbone` | `runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt` | `k5_seed0`: `13.70` Ultra (`13.98` COCO); 3 seeds: `13.56 ± 0.15` (`±0.12` `ddof=0`). |
 | **Fine-tune** | `yolo11n_spatial_attn` | `runs/models/yolo11n_spatial_attn_k5_seed0/weights/last.pt` | `k5_seed0`: `9.15` Ultra; 3 seeds: `9.34 ± 0.34` (`±0.28` `ddof=0`). |
 | **Fine-tune** | `yolo11s_spatial_attn` | `runs/models/yolo11s_spatial_attn_k5_seed0/weights/last.pt` | `k5_seed0`: `14.63` Ultra (`14.89` COCO); 3 seeds: `14.34 ± 0.32` (`±0.26` `ddof=0`). |
 | **Prototype** | `v8s_proto_imprint` | `runs/models/v8s_proto_imprint_k5_seed0/weights/last.pt` | `k5_seed0`: `14.54` Ultra; 3 seeds: `14.37 ± 0.25` (`±0.20` `ddof=0`). |
@@ -178,7 +178,7 @@ python code/step2d_rtdetr_freeze_ablation.py --k-shots 1 2 3 5 --seeds 0 1 2
 #### a) Few-Shot Prototype vs Fine-tune (`results/prototype_experiment_report.md`, `Ultralytics val`, 3 seeds)
 | Phương pháp | 1-shot All AP | 5-shot All AP (`ddof=0` / `ddof=1`) | 5-shot Non-Exact (39) | 5-shot StrictNovel (32) | 5-shot Overlap (8) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `v8s_rich_backbone` *(Baseline)* | 6.00 | 13.56 (±0.12 / ±0.14) | 10.84 | — | 26.81 |
+| `v8s_rich_backbone` *(Baseline)* | 6.00 | 13.56 (±0.12 / ±0.15) | 10.84 | — | 26.81 |
 | `v8s_proto_imprint` | 5.86 | 14.37 (±0.20 / ±0.25) | 11.62 | 10.95 | 27.77 |
 | `v8s_bg_cosine_proto` | 5.97 | 14.22 (±0.12 / ±0.15) | 11.94 | 11.17 | 25.33 |
 | `yolo11s_spatial_attn` *(Baseline)* | 6.72 | 14.34 (±0.26 / ±0.32) | 11.60 | — | 27.69 |
@@ -196,7 +196,7 @@ python code/step2d_rtdetr_freeze_ablation.py --k-shots 1 2 3 5 --seeds 0 1 2
 | **3-shot** | 16.92 ± 2.17 | **18.69 ± 1.60** | **+1.77** | 18.57 ± 1.60 | 46.94 ± 1.73 | 12.90 ± 1.58 | 12.28 ± 0.41 |
 | **5-shot** | 24.23 ± 0.98 | **24.41 ± 0.79** | **+0.18** | 24.31 ± 0.77 | 47.80 ± 1.35 | 19.61 ± 0.82 | 18.56 ± 0.47 |
 
-*(Tại `5-shot, seed=0`, `RT-DETR-L freeze=10` đạt **`25.31` COCO AP** [`AP50: 31.94`, `AP75: 26.54`]; SHA-256 `671c4897a00242ecf3e1a9c50dcac3a884a11c43ea15f17050c4507de56e58f2`. Chấm trên `test_clean` 8 checkpoint YOLO cho độ lệch `-0.03` đến `-0.14` AP và giữ nguyên thứ hạng — xem `results/test_clean_comparison.md`.)*
+*(Tại `5-shot, seed=0`, `RT-DETR-L freeze=10` đạt **`25.31` COCO AP** [`AP50: 31.94`, `AP75: 26.54`]; SHA-256 `671c4897a00242ecf3e1a9c50dcac3a884a11c43ea15f17050c4507de56e58f2`. Chấm trên `test_clean` 8 checkpoint YOLO cho độ lệch `-0.03` đến `-0.14` AP và giữ nguyên thứ hạng — xem `results/test_clean_comparison.md`; với `RT-DETR-L freeze=10` 5-shot qua 3 seeds, COCOeval tăng từ `24.41 ± 0.79` lên `24.44 ± 0.79` — xem `results/CS406_Test_Clean_RTDETR_3seed.csv`.)*
 
 ### 5.3. Lệnh kiểm chứng (Evaluation & Failure Case Analysis)
 ```bash
