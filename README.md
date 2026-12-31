@@ -6,7 +6,7 @@ Dự án nhận diện sinh vật ngụy trang ít mẫu (**CAMO-FS**, 47 lớp,
 
 ## 1. Thành phần đóng gói trong Git Repository
 
-Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu và **8 checkpoint `k5_seed0` (`weights/last.pt`)** — gồm 4 mô hình Fine-tune cơ sở và 4 mô hình **Few-Shot Prototype** (tuyệt đối không đưa `best.pt`):
+Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu và **9 checkpoint `k5_seed0` (`weights/last.pt`)** — gồm 4 mô hình YOLO Fine-tune, 4 mô hình **Few-Shot Prototype** và 1 mô hình chính thức **`RT-DETR-L` (`freeze=10`)** (tuyệt đối không đưa `best.pt`):
 
 | Nhóm | Biến thể (`k5_seed0`) | Đường dẫn `weights/last.pt` | Cấu hình & Kết quả Test (`Ultralytics val`, `2.655` ảnh) |
 | :--- | :--- | :--- | :--- |
@@ -17,11 +17,12 @@ Repository này lưu mã nguồn, cấu hình 47 lớp, báo cáo/số liệu v�
 | **Prototype** | `v8s_proto_imprint` | `runs/models/v8s_proto_imprint_k5_seed0/weights/last.pt` | YOLOv8s + FG-BG Prototype Imprinting (`+0` params, Pure CNN chuẩn). `k5_seed0`: **`14.54`** (`14.37 ± 0.20` / 3 seeds). |
 | **Prototype** | `v8s_bg_cosine_proto` | `runs/models/v8s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLOv8s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`14.05`** (`14.22 ± 0.12` / 3 seeds; Non-Exact 39: **`11.94 ± 0.23`**). |
 | **Prototype** | `yolo11s_proto_imprint` | `runs/models/yolo11s_proto_imprint_k5_seed0/weights/last.pt` | YOLO11s + FG-BG Prototype Imprinting (`+0` params, YOLO11s chuẩn). `k5_seed0`: **`16.19`** (`15.68 ± 0.37` / 3 seeds; 1-shot: **`7.51 ± 0.16`**). |
-| **Prototype** | `yolo11s_bg_cosine_proto` | `runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLO11s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`16.40`** (**`16.01 ± 0.31`** / 3 seeds; Strictly Novel 32: **`12.51 ± 0.33`**). |
+| **Prototype** | `yolo11s_bg_cosine_proto` | `runs/models/yolo11s_bg_cosine_proto_k5_seed0/weights/last.pt` | YOLO11s + `BGPrototypeCosineHead` (`+387` params). `k5_seed0`: **`16.40`** (**`16.01 ± 0.37`** / 3 seeds `ddof=1`; Strictly Novel 32: **`12.51 ± 0.33`**). |
+| **Transformer** | `rtdetr_l_freeze10` | `runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt` | RT-DETR-L (`32,90M` params, khóa Backbone `HGNetV2` `freeze=10`, `optimizer='auto'`, `mosaic=0.0`). `k5_seed0`: **`25.31`** COCOeval (`25.19` Ultralytics); 3 seeds: **`24.41 ± 0.79`** COCOeval (`ddof=1`). |
 
 - **Tài liệu thiết kế thực nghiệm:** [`EXPERIMENTAL_DESIGN.md`](EXPERIMENTAL_DESIGN.md) — đặc tả chi tiết lộ trình kiểm chứng 5 trục, tầng đóng băng (`freeze=10` vs `freeze=11`), tham số frozen/trainable, siêu tham số cố định và ma trận 84 lượt huấn luyện + 8 lượt kiểm định `test_clean` cho cả 9 phiên bản.
 - **Mã nguồn (`code/`):** `step0_audit_data.py`, `step1_build_kshot.py`, `step1b_clean_dataset.py`, `step2_screen_models.py`, `proto_modules.py`, `step2b_prototype_yolo.py`, `step2c_ablation_unfreeze.py`, `step2d_rtdetr_freeze_ablation.py`, `kaggle_rtdetr_l_freeze10_k5_s0.ipynb`, `step4_cameraless_trap_demo.py`, `test_week1_pipeline.py`.
-- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`, `test_clean_manifest.json`, `test_clean_comparison.csv`, `test_clean_comparison.md`, `unfreeze_ablation_raw.csv`, `unfreeze_ablation_report.md`, `rtdetr_freeze_ablation_raw.csv`, `rtdetr_freeze_ablation_report.md`.
+- **Báo cáo & Số liệu (`results/`):** `BAO_CAO_TOM_TAT.docx`, `class_overlap.json`, `model_stability_raw.csv`, `model_stability_report.md`, `prototype_experiment_raw.csv`, `prototype_experiment_report.md`, `test_clean_manifest.json`, `test_clean_comparison.csv`, `test_clean_comparison.md`, `unfreeze_ablation_raw.csv`, `unfreeze_ablation_report.md`, `rtdetr_freeze_ablation_raw.csv`, `rtdetr_freeze_ablation_report.md`, `CS406_doi_chieu_Bang3.md`, và thư mục phân rã lỗi `cs406_freeze10_k5/` (`Doi_chieu_Hinh_4.md`, `figure4.csv`, `per_class.csv`, `confusions_seed0.csv`, `object_errors_seed0.csv`, `Hinh4de_freeze10.png/.pdf`).
 - **Cấu hình YOLO (`runs/configs/`):** 14 file `.yaml` ánh xạ 47 lớp (`0..46`), gồm 12 tập `k`-shot, `camo_test.yaml` (gốc `2.655` ảnh) và `camo_test_clean.yaml` (sạch song song `2.642` ảnh).
 
 > **Dữ liệu (`runs/processed_data/`):** Không lưu trực tiếp trên Git. Dữ liệu đã tiền xử lý được chia sẻ qua Kaggle Dataset **v2**: **`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`** ([link Kaggle](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)), bao gồm 12 tập $k$-shot lồng nhau tô xám `pixel=114`, tập `test/` gốc (`2.655` ảnh / `3.108` boxes), tập `test_clean/` song song (`2.642` ảnh / `3.093` boxes), thư mục `coco_annotations/` đã đánh lại `annotation_id` duy nhất `1..N`, và đã xóa sạch `labels.cache` Windows.
@@ -135,7 +136,7 @@ Bổ sung **36 lượt huấn luyện đối chứng** trên GPU cục bộ (`RT
 | **3-shot** | 16.92 ± 2.17 | **18.69 ± 1.60** | **+1.77** | 18.57 ± 1.60 | 46.94 ± 1.73 | 12.90 ± 1.58 | 12.28 ± 0.41 |
 | **5-shot** | 24.23 ± 0.98 | **24.41 ± 0.79** | **+0.18** | 24.31 ± 0.77 | 47.80 ± 1.35 | 19.61 ± 0.82 | 18.56 ± 0.47 |
 
-*(Tại `5-shot, seed=0`, `RT-DETR-L freeze=10` đạt **`25.31` COCO AP** [`AP50: 31.94`, `AP75: 26.54`]; file `runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt` giữ ngoài Git, kích thước `66.408.509 B`, SHA-256 `671c4897a00242ecf3e1a9c50dcac3a884a11c43ea15f17050c4507de56e58f2`. Hai seed còn lại ở 5-shot là `23.88` và `24.04`.)*
+*(Tại `5-shot, seed=0`, `RT-DETR-L freeze=10` đạt **`25.31` COCO AP** [`AP50: 31.94`, `AP75: 26.54`]; checkpoint `runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt` đã đóng gói sẵn trong repo: kích thước `66.408.509 B`, SHA-256 `671c4897a00242ecf3e1a9c50dcac3a884a11c43ea15f17050c4507de56e58f2`. Hai seed còn lại ở 5-shot là `23.88` và `24.04` — bản phân rã lỗi chi tiết cho Mục 7 báo cáo CS406 lưu tại `results/cs406_freeze10_k5/`.)*
 
 ---
 
@@ -187,5 +188,12 @@ python code/step2c_ablation_unfreeze.py --k-shots 1 2 3 5 --seeds 0 1 2
 
 # Đối chứng khóa Backbone HGNetV2 (freeze=10) trên RT-DETR-L (12 lượt, kèm COCOeval)
 python code/step2d_rtdetr_freeze_ablation.py --k-shots 1 2 3 5 --seeds 0 1 2
+
+# Chấm lại hoặc suy luận nhanh trên checkpoint RT-DETR-L freeze=10 (k5_seed0) đóng gói sẵn
+yolo val model=runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt data=runs/configs/camo_test.yaml split=test imgsz=640
+yolo predict model=runs/models/rtdetr_l_freeze10_k5_seed0/weights/last.pt source=runs/processed_data/test/images imgsz=640 conf=0.25
+
+# Demo suy luận & xuất ảnh phân tích ca tốt/xấu trên tập Test (Bước 4)
+python code/step4_cameraless_trap_demo.py --weights runs/models/v8s_rich_backbone_k5_seed0/weights/last.pt --test-images runs/processed_data/test/images --out-dir results/qualitative_demo
 ```
 *(Trên PowerShell Windows, thay `PYTHONPATH=code ...` bằng `$env:PYTHONPATH="code"; yolo val ...`).*

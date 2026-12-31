@@ -5,6 +5,7 @@ torchvision
 opencv-python
 numpy
 pyyaml
+pycocotools
 onnxruntime
 
 # Optional packages for Step 4 edge export (ONNX / NCNN)

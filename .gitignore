@@ -32,6 +32,7 @@ runs/models/*
 !runs/models/v8s_bg_cosine_proto_k5_seed0/
 !runs/models/yolo11s_proto_imprint_k5_seed0/
 !runs/models/yolo11s_bg_cosine_proto_k5_seed0/
+!runs/models/rtdetr_l_freeze10_k5_seed0/
 
 # Khong bao gio dua best.pt len Git (quy chuan chi dung weights/last.pt)
 runs/models/**/weights/best.pt
