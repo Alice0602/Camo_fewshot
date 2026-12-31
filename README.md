@@ -80,7 +80,7 @@ python code/test_week1_pipeline.py
 
 ### 3.2. Cách tải / tái tạo thư mục `runs/processed_data/` (giữ ngoài Git)
 
-**Cách A — Tải trực tiếp bản đã tiền xử lý từ Kaggle Dataset v2** (khuyến nghị nếu đã mở quyền truy cập):
+**Cách A — Tải trực tiếp bản đã tiền xử lý từ Kaggle Dataset v2** (công khai, khuyến nghị):
 - Link: [`nguynthphngtuyn/camo-fs-fewshot-yolo-processed`](https://www.kaggle.com/datasets/nguynthphngtuyn/camo-fs-fewshot-yolo-processed)
 - Giải nén thư mục `processed_data/` vào `runs/processed_data/`:
 ```text
