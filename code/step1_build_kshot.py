@@ -339,12 +339,15 @@ def merge_official_subsplits(subsplit_dir: Path) -> Dict:
     }
 
 
-def auto_discover_support_and_test_jsons(data_root: Path) -> Tuple[Path, Path]:
+def auto_discover_support_and_test_jsons(
+    data_root: Path, out_dir: Optional[Path] = None
+) -> Tuple[Path, Path]:
     """Tự động nhận diện hoặc hợp nhất file Support JSON (235 instances) và Test JSON (3108 instances) trong data_root."""
     subsplit_dir = data_root / "few-shot-annotations" / "subsplit" / "split1"
     test_split1 = data_root / "few-shot-annotations" / "camo5_test_split1.json"
     if subsplit_dir.exists() and test_split1.exists():
-        merged_sup_path = Path("d:/ifs_workspace/experiments/camo_yolo_pilot/results/camo5_support_5shot_merged.json")
+        base_out = out_dir if out_dir is not None else (Path(__file__).resolve().parent.parent / "runs" / "processed_data")
+        merged_sup_path = base_out / "coco_annotations" / "camo5_support_5shot_merged.json"
         merged_sup_path.parent.mkdir(parents=True, exist_ok=True)
         merged_data = merge_official_subsplits(subsplit_dir)
         with open(merged_sup_path, "w", encoding="utf-8") as f:
@@ -394,7 +397,7 @@ def main():
     if args.support_json and args.test_json:
         sup_json, tst_json = Path(args.support_json), Path(args.test_json)
     else:
-        sup_json, tst_json = auto_discover_support_and_test_jsons(data_root)
+        sup_json, tst_json = auto_discover_support_and_test_jsons(data_root, Path(args.out_dir))
 
     build_pipeline(
         data_root,

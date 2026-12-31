@@ -28,5 +28,5 @@ Mỗi nhãn được xét riêng. Không ghép một-một, không đếm các k
 - per_class.csv lưu Box AP và độ lệch chuẩn mẫu của 47 lớp. Cột name giữ nguyên tên lớp trong dữ liệu.
 - object_errors_seed0.csv ghi từng nhãn. Mã 0, 1, 2, 3 lần lượt là đúng, sai lớp, lệch và bỏ sót.
 - confusions_seed0.csv ghi số lần nhầm từng cặp.
-- seed0.json, seed1.json và seed2.json lưu dự đoán từ 0,25 trở lên, AP từng lớp, đường dẫn và mã kiểm tra của từng checkpoint và bộ nhãn.
-- Các bước kiểm tra lưu trong tmp/cs406_review theo thứ tự recover.py, stats.py, matrix.py, plot4.py, revised.py và verify.py. Chạy tại gốc dự án.
+- seed0.json, seed1.json và seed2.json lưu dự đoán từ 0,25 trở lên, AP từng lớp, đường dẫn và mã kiểm tra của từng checkpoint và bộ nhãn (giữ ngoài Git vì dung lượng lớn).
+- Toàn bộ bảng phân rã lỗi (`figure4.csv`, `per_class.csv`, `object_errors_seed0.csv`, `confusions_seed0.csv`) được tái lập trực tiếp bằng script `code/step3_analyze_errors.py` chạy từ gốc dự án.

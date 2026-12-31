@@ -11,6 +11,7 @@ Bước 0: Kiểm tra và đối chiếu toàn diện bộ dữ liệu CAMO-FS (
 
 import argparse
 import json
+import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
@@ -194,6 +195,48 @@ def run_audit(data_root: Path, out_md: Path, out_json: Path) -> Dict:
     on_disk_not_in_json = sorted(list(disk_img_names - json_union_filenames))
     in_json_not_on_disk = sorted(list(json_union_filenames - disk_img_names))
 
+    # 2b. Thống kê độ phân giải ảnh (W, H) và phân bố số khung nhãn theo lớp (Mục 3.1 báo cáo)
+    unique_img_dims: Dict[str, Tuple[int, int]] = {}
+    for js in json_summaries:
+        for im in js["raw_data"].get("images", []):
+            fname = Path(im.get("file_name", "")).name
+            w, h = im.get("width"), im.get("height")
+            if fname and isinstance(w, (int, float)) and isinstance(h, (int, float)) and w > 0 and h > 0:
+                unique_img_dims.setdefault(fname, (int(w), int(h)))
+    widths = [wh[0] for wh in unique_img_dims.values()]
+    heights = [wh[1] for wh in unique_img_dims.values()]
+    resolution_stats = {}
+    if widths and heights:
+        resolution_stats = {
+            "num_images_measured": len(widths),
+            "width_min": min(widths),
+            "width_median": statistics.median(widths),
+            "width_mean": round(statistics.mean(widths), 1),
+            "width_max": max(widths),
+            "height_min": min(heights),
+            "height_median": statistics.median(heights),
+            "height_mean": round(statistics.mean(heights), 1),
+            "height_max": max(heights),
+        }
+
+    # Chọn file JSON lớn nhất (tập Test) để thống kê phân bố số box mỗi lớp
+    largest_js = max(json_summaries, key=lambda x: x["num_annotations"], default=None)
+    per_class_box_stats = {}
+    if largest_js and largest_js["ann_per_cat"]:
+        cat_name_map = {c["id"]: c["name"] for c in largest_js["categories"]}
+        counts_named = sorted(
+            [(cat_name_map.get(cid, str(cid)), cnt) for cid, cnt in largest_js["ann_per_cat"].items()],
+            key=lambda x: (-x[1], x[0]),
+        )
+        vals = [cnt for _, cnt in counts_named]
+        per_class_box_stats = {
+            "source_json": str(Path(largest_js["path"]).relative_to(data_root)),
+            "num_classes": len(counts_named),
+            "median_boxes_per_class": statistics.median(vals),
+            "top_classes": counts_named[:5],
+            "bottom_classes": counts_named[-5:],
+        }
+
     # 3. Phân tích 47 lớp CAMO-FS vs 80 lớp COCO
     sorted_cats = sorted(all_categories.items(), key=lambda x: x[0])
     cat_id_to_yolo_idx = {cat_id: idx for idx, (cat_id, _) in enumerate(sorted_cats)}
@@ -237,6 +280,8 @@ def run_audit(data_root: Path, out_md: Path, out_json: Path) -> Dict:
             "in_json_not_on_disk": in_json_not_on_disk,
             "shared_across_json_splits": overlap_between_jsons,
         },
+        "image_resolution_stats": resolution_stats,
+        "per_class_box_stats": per_class_box_stats,
     }
 
     out_json.parent.mkdir(parents=True, exist_ok=True)
@@ -269,6 +314,25 @@ def run_audit(data_root: Path, out_md: Path, out_json: Path) -> Dict:
             f"{js['num_unique_filenames']} | {js['num_annotations']} | {len(js['imgs_without_anns'])} |"
         )
     lines.append(f"| **TỔNG CỘNG (Cộng ngang)** | — | **{total_entries}** | **{len(json_union_filenames)}** | **{total_anns}** | — |")
+
+    if resolution_stats:
+        lines.extend([
+            "",
+            "### Phân bố độ phân giải ảnh & số khung nhãn theo lớp:",
+            f"- **Số ảnh đo kích thước:** `{resolution_stats['num_images_measured']}` ảnh duy nhất",
+            f"- **Chiều rộng (`W`):** `{resolution_stats['width_min']}` – `{resolution_stats['width_max']}` px "
+            f"(trung vị `{resolution_stats['width_median']}`, trung bình `{resolution_stats['width_mean']}`)",
+            f"- **Chiều cao (`H`):** `{resolution_stats['height_min']}` – `{resolution_stats['height_max']}` px "
+            f"(trung vị `{resolution_stats['height_median']}`, trung bình `{resolution_stats['height_mean']}`)",
+        ])
+    if per_class_box_stats:
+        top_str = ", ".join(f"`{n}` ({c})" for n, c in per_class_box_stats["top_classes"])
+        bot_str = ", ".join(f"`{n}` ({c})" for n, c in per_class_box_stats["bottom_classes"])
+        lines.extend([
+            f"- **Phân bố khung/lớp trên `{per_class_box_stats['source_json']}`:** trung vị `{per_class_box_stats['median_boxes_per_class']}` khung/lớp",
+            f"  - Nhiều nhất: {top_str}",
+            f"  - Ít nhất: {bot_str}",
+        ])
 
     lines.extend([
         "",

@@ -387,3 +387,157 @@ def apply_bg_cosine_proto_to_detect(
                     cosine_head.weight.data[c, :, 0, 0] = w_dir
 
         det.cv3[s][-1] = cosine_head
+
+
+@torch.no_grad()
+def diagnose_support_features(
+    model: nn.Module,
+    support_images_dir: Path,
+    nc: int = 47,
+    imgsz: int = 640,
+    device: Optional[torch.device] = None,
+) -> Dict[int, Dict[str, float]]:
+    """
+    Chẩn đoán đặc trưng 128 chiều ngay trước tầng Detect.cv3[s][-1] ở Epoch 0 (Mục 4.3 báo cáo):
+    So sánh chuẩn vector trung bình nền ||bg_mean||, độ tương đồng Cosine nội lớp vs liên lớp,
+    và độ tương đồng giữa vật thể với nền trước và sau khi trừ vector nền (f - bg_mean) trên P3/P4/P5.
+    """
+    orig_device = next(model.parameters()).device
+    orig_training = model.training
+    run_device = device if device is not None else (
+        torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
+    )
+
+    model.to(run_device)
+    model.eval()
+
+    det = model.model[-1]
+    nl = det.nl
+    strides = [float(s) for s in det.stride.tolist()]
+    in_ch = det.cv3[0][-1].in_channels
+
+    captured: Dict[int, torch.Tensor] = {}
+    hooks = []
+    for s in range(nl):
+        def _make_hook(scale_idx: int):
+            def _hook(_mod, inp, _out):
+                captured[scale_idx] = inp[0].detach().float()
+            return _hook
+        hooks.append(det.cv3[s][-1].register_forward_hook(_make_hook(s)))
+
+    img_exts = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    img_dir = Path(support_images_dir)
+    lbl_dir = img_dir.parent / "labels"
+    img_files = sorted([p for p in img_dir.glob("*") if p.suffix.lower() in img_exts])
+    w_kernel = CENTER_WEIGHT_3X3.to(run_device).view(1, 1, 3, 3)
+
+    all_feats: Dict[int, List[torch.Tensor]] = {s: [] for s in range(nl)}
+    all_cids: List[int] = []
+    bg_sum = {s: torch.zeros(in_ch, dtype=torch.float64, device=run_device) for s in range(nl)}
+    bg_cnt = {s: 0 for s in range(nl)}
+
+    try:
+        for img_p in img_files:
+            lbl_p = lbl_dir / f"{img_p.stem}.txt"
+            if not lbl_p.exists():
+                continue
+            img = cv2.imread(str(img_p))
+            if img is None:
+                continue
+            h0, w0 = img.shape[:2]
+            lb, r, pad_l, pad_t = letterbox_image(img, imgsz=imgsz)
+            valid_img_mask = ~((lb[:, :, 0] == 114) & (lb[:, :, 1] == 114) & (lb[:, :, 2] == 114))
+            x = (
+                torch.from_numpy(lb[:, :, ::-1].copy())
+                .permute(2, 0, 1)
+                .float()
+                .div_(255.0)
+                .unsqueeze(0)
+                .to(run_device)
+            )
+            boxes_px: List[List[float]] = []
+            cids: List[int] = []
+            for line in lbl_p.read_text(encoding="utf-8").splitlines():
+                parts = line.strip().split()
+                if len(parts) != 5:
+                    continue
+                cid = int(parts[0])
+                if not (0 <= cid < nc):
+                    continue
+                xc, yc, bw, bh = [float(v) for v in parts[1:]]
+                x1 = max(0.0, (xc - bw / 2.0) * w0 * r + pad_l)
+                y1 = max(0.0, (yc - bh / 2.0) * h0 * r + pad_t)
+                x2 = min(float(imgsz), (xc + bw / 2.0) * w0 * r + pad_l)
+                y2 = min(float(imgsz), (yc + bh / 2.0) * h0 * r + pad_t)
+                if x2 - x1 >= 1.0 and y2 - y1 >= 1.0:
+                    boxes_px.append([0.0, x1, y1, x2, y2])
+                    cids.append(cid)
+            if not boxes_px:
+                continue
+
+            captured.clear()
+            _ = model(x)
+            rois = torch.tensor(boxes_px, dtype=torch.float32, device=run_device)
+            all_cids.extend(cids)
+
+            for s in range(nl):
+                fmap = captured[s]
+                stride = strides[s]
+                _, _, fh, fw = fmap.shape
+                pooled = roi_align(fmap, rois, output_size=(3, 3), spatial_scale=1.0 / stride, aligned=True)
+                vecs = (pooled * w_kernel).sum(dim=(2, 3)).detach().cpu()
+                all_feats[s].append(vecs)
+
+                valid_grid = cv2.resize(valid_img_mask.astype(np.uint8), (fw, fh), interpolation=cv2.INTER_AREA) > 0
+                bg_mask = torch.from_numpy(valid_grid).to(run_device)
+                for _, x1, y1, x2, y2 in boxes_px:
+                    gx1 = max(0, int(math.floor(x1 / stride)))
+                    gy1 = max(0, int(math.floor(y1 / stride)))
+                    gx2 = min(fw, int(math.ceil(x2 / stride)))
+                    gy2 = min(fh, int(math.ceil(y2 / stride)))
+                    bg_mask[gy1:gy2, gx1:gx2] = False
+                if bg_mask.any():
+                    bg_pix = fmap[0, :, bg_mask].double()
+                    bg_sum[s] += bg_pix.sum(dim=1)
+                    bg_cnt[s] += int(bg_mask.sum().item())
+    finally:
+        for h in hooks:
+            h.remove()
+        model.to(orig_device)
+        if orig_training:
+            model.train()
+
+    lbl = torch.tensor(all_cids, dtype=torch.long)
+    same = (lbl[:, None] == lbl[None, :]) & (~torch.eye(len(lbl), dtype=torch.bool))
+    diff = lbl[:, None] != lbl[None, :]
+
+    report: Dict[int, Dict[str, float]] = {}
+    for s in range(nl):
+        X = torch.cat(all_feats[s], dim=0)
+        bg_mean = (bg_sum[s] / max(bg_cnt[s], 1)).float().cpu()
+        bg_unit = F.normalize(bg_mean, p=2, dim=0, eps=1e-6)
+
+        X_raw = F.normalize(X, p=2, dim=1, eps=1e-6)
+        S_raw = X_raw @ X_raw.T
+        raw_same = float(S_raw[same].mean().item())
+        raw_diff = float(S_raw[diff].mean().item())
+        raw_fg_bg = float((X_raw @ bg_unit).mean().item())
+
+        X_sub = F.normalize(X - bg_mean.unsqueeze(0), p=2, dim=1, eps=1e-6)
+        S_sub = X_sub @ X_sub.T
+        sub_same = float(S_sub[same].mean().item())
+        sub_diff = float(S_sub[diff].mean().item())
+        sub_fg_bg = float((X_sub @ bg_unit).mean().item())
+
+        report[s] = {
+            "bg_norm": float(bg_mean.norm().item()),
+            "raw_intra": raw_same,
+            "raw_inter": raw_diff,
+            "raw_margin": raw_same - raw_diff,
+            "raw_fg_to_bg": raw_fg_bg,
+            "bg_sub_intra": sub_same,
+            "bg_sub_inter": sub_diff,
+            "bg_sub_margin": sub_same - sub_diff,
+            "bg_sub_fg_to_bg": sub_fg_bg,
+        }
+    return report

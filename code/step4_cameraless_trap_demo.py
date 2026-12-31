@@ -7,12 +7,18 @@ Bước 4 (Tuần 1 - Chưa cần Camera vật lý):
 """
 
 import argparse
+import sys
 import time
 from pathlib import Path
 from typing import Dict, List, Tuple
 
 import cv2
 import numpy as np
+
+# Tự động nạp `code/` vào sys.path để mở được checkpoint dùng BGPrototypeCosineHead
+CODE_DIR = Path(__file__).resolve().parent
+if str(CODE_DIR) not in sys.path:
+    sys.path.insert(0, str(CODE_DIR))
 
 
 def compute_iou_xyxy(box1: np.ndarray, box2: np.ndarray) -> float:
@@ -172,7 +178,7 @@ def run_cameraless_simulation(
 def main():
     parser = argparse.ArgumentParser(description="Mô phỏng Bẫy ảnh Tuần 1 (Chưa cần Camera) & Lọc 5 ảnh tốt / 5 ảnh sai")
     parser.add_argument("--weights", type=str, required=True, help="Đường dẫn file last.pt")
-    parser.add_argument("--test-images", type=str, default="data/processed/test/images", help="Thư mục ảnh test")
+    parser.add_argument("--test-images", type=str, default="runs/processed_data/test/images", help="Thư mục ảnh test")
     parser.add_argument("--out-dir", type=str, default="results/qualitative_analysis", help="Thư mục lưu ảnh phân tích")
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--max-images", type=int, default=200)

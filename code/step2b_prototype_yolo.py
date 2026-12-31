@@ -40,6 +40,7 @@ from proto_modules import (  # noqa: E402
     BGPrototypeCosineHead,
     apply_bg_cosine_proto_to_detect,
     apply_proto_imprint_to_detect,
+    diagnose_support_features,
     extract_support_fg_bg_prototypes,
     find_coco_matched_class_ids,
 )
@@ -529,7 +530,24 @@ def main():
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--no-cache", action="store_true")
     parser.add_argument("--sanity-test", action="store_true", help="Chạy kiểm thử nhanh 1 epoch cho các biến thể chọn")
+    parser.add_argument("--diagnose-features", action="store_true", help="Chẩn đoán độ lệch nền & cosine margin ở Epoch 0 (Mục 4.3)")
+    parser.add_argument("--diag-weights", type=str, default="yolov8s.pt", help="Trọng số pretrained để chẩn đoán đặc trưng")
+    parser.add_argument("--diag-support-dir", type=str, default="runs/processed_data/k5_seed0/images", help="Thư mục ảnh Support cho chẩn đoán")
     args = parser.parse_args()
+
+    if args.diagnose_features:
+        from ultralytics import YOLO
+
+        model = YOLO(args.diag_weights).model
+        stats = diagnose_support_features(model, Path(args.diag_support_dir), nc=47, imgsz=args.imgsz)
+        print(f"=== CHẨN ĐOÁN ĐẶC TRƯNG EPOCH-0 ({args.diag_weights} trên {args.diag_support_dir}) ===")
+        for s, st in stats.items():
+            print(
+                f"P{s + 3}: ||bg_mean||={st['bg_norm']:.2f} | "
+                f"RAW(intra={st['raw_intra']:.4f}, inter={st['raw_inter']:.4f}, margin={st['raw_margin']:+.4f}, fg_to_bg={st['raw_fg_to_bg']:.4f}) | "
+                f"BG-SUB(intra={st['bg_sub_intra']:.4f}, inter={st['bg_sub_inter']:.4f}, margin={st['bg_sub_margin']:+.4f}, fg_to_bg={st['bg_sub_fg_to_bg']:.4f})"
+            )
+        return
 
     if args.sanity_test:
         run_sanity_test(Path(args.config_dir).resolve(), CODE_DIR.parent, args.variants)

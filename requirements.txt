@@ -3,6 +3,7 @@ ultralytics
 torch
 torchvision
 opencv-python
+Pillow
 numpy
 pyyaml
 pycocotools
